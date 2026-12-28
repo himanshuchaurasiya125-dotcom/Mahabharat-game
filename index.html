@@ -1,0 +1,168 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mahabharat 3D Game</title>
+<style>
+body{margin:0;overflow:hidden;background:#111;font-family:Arial;color:white}
+#ui{position:absolute;top:10px;left:10px;z-index:2}
+#controls{position:absolute;bottom:20px;width:100%;display:flex;justify-content:space-around;z-index:2}
+button{background:#a65b16;color:white;border:2px solid gold;padding:15px;border-radius:12px;font-size:17px}
+#info{background:#111b;padding:10px;border-radius:10px}
+</style>
+</head>
+<body>
+<div id="ui">
+<div id="info">
+🏹 MAHABHARAT 3D<br>
+Character: Arjun<br>
+Mission: Protect Kurukshetra<br>
+<span id="score">Enemies: 5</span>
+</div>
+</div>
+<div id="controls">
+<button id="left">⬅️</button>
+<button id="forward">⬆️</button>
+<button id="back">⬇️</button>
+<button id="right">➡️</button>
+<button id="fire">🏹 FIRE</button>
+</div>
+
+<script type="module">
+import * as THREE from
+'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x87ceeb);
+scene.fog=new THREE.Fog(0x87ceeb,35,100);
+
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,200);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x665533,2));
+const sun=new THREE.DirectionalLight(0xffffff,2);
+sun.position.set(10,20,10);
+scene.add(sun);
+
+const ground=new THREE.Mesh(
+new THREE.PlaneGeometry(200,200),
+new THREE.MeshStandardMaterial({color:0xc49a56})
+);
+ground.rotation.x=-Math.PI/2;
+scene.add(ground);
+
+// Battlefield
+for(let i=0;i<35;i++){
+let x=(Math.random()-.5)*80;
+let z=(Math.random()-.5)*80;
+let tree=new THREE.Group();
+let trunk=new THREE.Mesh(
+new THREE.CylinderGeometry(.2,.3,2,8),
+new THREE.MeshStandardMaterial({color:0x70421c}));
+trunk.position.y=1;
+tree.add(trunk);
+let leaves=new THREE.Mesh(
+new THREE.SphereGeometry(1.2,8,8),
+new THREE.MeshStandardMaterial({color:0x27632a}));
+leaves.position.y=2.5;
+tree.add(leaves);
+tree.position.set(x,0,z);
+scene.add(tree);
+}
+
+// Character builder
+function warrior(color,x,z){
+let g=new THREE.Group();
+let mat=new THREE.MeshStandardMaterial({color});
+let body=new THREE.Mesh(new THREE.CylinderGeometry(.35,.45,1.2,10),mat);
+body.position.y=1.2;g.add(body);
+let head=new THREE.Mesh(new THREE.SphereGeometry(.3,12,12),
+new THREE.MeshStandardMaterial({color:0xffc18a}));
+head.position.y=2;g.add(head);
+let legs=new THREE.Mesh(new THREE.BoxGeometry(.65,.8,.35),mat);
+legs.position.y=.4;g.add(legs);
+g.position.set(x,0,z);
+scene.add(g);
+return g;
+}
+
+const arjun=warrior(0x1765bb,0,5);
+const enemies=[];
+for(let i=0;i<5;i++){
+enemies.push(warrior(0x9c2525,(i-2)*4,-12-Math.random()*10));
+}
+
+// Krishna's chariot
+const chariot=new THREE.Group();
+const base=new THREE.Mesh(new THREE.BoxGeometry(3,.4,2),
+new THREE.MeshStandardMaterial({color:0xd6a52c}));
+base.position.y=1;chariot.add(base);
+chariot.position.set(0,0,10);
+scene.add(chariot);
+warrior(0xffd700,1,10);
+
+// Arrows
+const arrows=[];
+function shoot(){
+const a=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,1.2,6),
+new THREE.MeshStandardMaterial({color:0xffd700}));
+a.position.copy(arjun.position);
+a.position.y=1.5;
+a.rotation.x=Math.PI/2;
+scene.add(a);
+arrows.push(a);
+}
+
+let keys={};
+['left','right','forward','back','fire'].forEach(id=>{
+const b=document.getElementById(id);
+b.addEventListener('pointerdown',e=>{
+e.preventDefault();keys[id]=true;
+if(id==='fire')shoot();
+});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>
+b.addEventListener(ev,()=>keys[id]=false));
+});
+
+let score=5;
+function animate(){
+requestAnimationFrame(animate);
+if(keys.left)arjun.position.x-=.12;
+if(keys.right)arjun.position.x+=.12;
+if(keys.forward)arjun.position.z-=.12;
+if(keys.back)arjun.position.z+=.12;
+
+camera.position.set(arjun.position.x,7,arjun.position.z+12);
+camera.lookAt(arjun.position.x,1,arjun.position.z-3);
+
+arrows.forEach((a,i)=>{
+a.position.z-=.55;
+enemies.forEach((e,j)=>{
+if(e.visible && a.position.distanceTo(
+new THREE.Vector3(e.position.x,1.5,e.position.z))<1.5){
+e.visible=false;
+score--;
+document.getElementById('score').textContent='Enemies: '+score;
+}
+});
+if(a.position.z < -60){
+scene.remove(a);arrows.splice(i,1);
+}
+});
+renderer.render(scene,camera);
+}
+animate();
+
+addEventListener('resize',()=>{
+camera.aspect=innerWidth/innerHeight;
+camera.updateProjectionMatrix();
+renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
